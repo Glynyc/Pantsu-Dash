@@ -1,0 +1,102 @@
+PANTSU DASH - HANDOFF NOTES FOR CLAUDE CODE
+Written 27 December 2026. Read this, then index.html, before changing anything.
+
+
+WHAT IT IS
+A joke endless runner in the style of the browser dinosaur game. A gust hit the
+washing line, and an anime office worker with toast in his mouth rescues the
+laundry on his way to work. Instead of coins he collects blue and white striped
+panties (the classic anime "shimapan" gag).
+
+
+WHAT THE OWNER ASKED FOR
+- A Google-dinosaur-like game
+- The player is an anime guy
+- Coins are replaced by blue and white striped panties
+- Just the garment, never worn by or attached to anyone
+- The tone is a silly joke
+- Next: keep making additions to it in a Claude Code cloud session
+
+Everything else (setting, obstacles, gold pairs, scoring, rank jokes, controls)
+was Claude's choice, so it can change if the owner wants.
+
+
+CONTENT LIMITS
+- Keep it a sight gag: no explicit or sexual content.
+- The hero is an adult with a job. Any new character should be clearly adult too.
+- Use original characters only, none from existing anime or games.
+
+
+CURRENT STATE
+One file, index.html: HTML, CSS and plain JavaScript on a 2D canvas.
+No build step, libraries or image files. All art is drawn in code and all sound
+is generated with WebAudio. The only outside request is Google Fonts (Mochiy Pop
+One, M PLUS Rounded 1c), with system fonts as the fallback.
+
+Controls
+- Jump: tap the canvas, Jump button, Space, Up or W. Hold for a higher jump.
+- Duck: hold the Duck button, Down or S. In the air, this drops him faster.
+- Pause: Pause button, P or Escape. Also pauses when the window loses focus.
+- Sound on/off button.
+
+Rules
+- Score = distance + 10 per pair.
+- Gold pairs are rare and count as 5 pairs.
+- Obstacles: cones (single, or double after distance 350), washing machines,
+  and crows (after distance 220), which can be ducked or jumped.
+- One hit ends the run. The game-over text has four joke ranks, at under 5,
+  under 15, under 35, and 35 or more pairs.
+- Best score is kept in localStorage under "pantsu-best". Keep that key.
+
+
+HOW THE CODE IS LAID OUT
+- size()      scales the canvas. The world is at least 540 units wide and 400
+              tall, and G is the ground's y position.
+- step(d)     updates movement, speed, spawning, pickups and collisions
+- spawn()     adds an obstacle, and usually some laundry
+- draw()      paints the background layers, items, hero and particles
+- hero(), pair(), thing()   draw the player, laundry and obstacles
+- start(), pause(), press(), die()   change the game state
+- state is one of: menu, run, pause, over
+
+Object heights (y) are measured upward from the ground. Canvas y goes down.
+
+Main tuning values
+- Speed: starts at 330, gains 0.22 per distance point, and caps at 720
+  (590 on narrow screens)
+- Jump velocity: 640
+- Gravity: 1450 while holding jump on the way up, 2500 otherwise, 4200 if ducking
+- Time between obstacles: 1.05 to 1.75 seconds
+
+The window.claude?.hot lines only matter on claude.ai, where the first copy is
+hosted. They do nothing elsewhere and are safe to leave in.
+
+
+TESTING SO FAR
+Checked in headless Chromium at 400x780 and 900x560: it loads with no script
+errors, and starting, jumping, collecting, crashing and the game-over screen work.
+
+Not tested yet
+- Long runs, top speed and overall difficulty
+- Crows and ducking
+- Touch input on a real phone
+- Sound
+- Whether the jump feels right (needs a person to play it)
+
+
+IDEAS SUGGESTED BY CLAUDE (none chosen yet, so ask the owner which to build)
+- An angry neighbor who chases him and gains ground when he stumbles. This was
+  Claude's top pick. It would mean a hit no longer always ends the run.
+- Power-ups, such as a laundry basket that pulls in nearby pairs
+- Day turning to night as the score climbs
+- Unlockable characters or outfits, bought with rescued pairs
+
+
+WORKING RULES (suggested by Claude)
+- Keep it a single file with no added dependencies, and draw all art in code.
+- Keep it playable by both touch and keyboard, at phone and desktop sizes.
+- Keep respecting prefers-reduced-motion (it turns off screen shake and particles).
+- Test in a headless browser at both sizes, and say what a person should playtest.
+- Commit and push at the end of every session.
+- Changes in the repo do not update the claude.ai copy. GitHub Pages is one way
+  to get a playable link, but on a public repo the site is public too.

@@ -19,6 +19,12 @@ RECENT CHANGES
 - The Sound on/off button controls the music as well as the effects.
 - Resuming from pause also wakes the audio, in case the phone suspended it.
 
+Later the same day, after the owner played it:
+- The score text at the top no longer jumps around as the numbers grow. Each
+  number now has a fixed-width slot (6 digits for Score and Best, 4 for Pairs),
+  and on screens under 560px wide the labels sit above the numbers.
+- The music is half as loud, so the sound effects stand out (MUSIC_VOL).
+
 
 WHAT THE OWNER ASKED FOR
 - A Google-dinosaur-like game
@@ -83,7 +89,8 @@ Main tuning values
 - Gravity: 1450 while holding jump on the way up, 2500 otherwise, 4200 if ducking
 - Time between obstacles: 1.05 to 1.75 seconds
 - Music: CHORDS and TUNE hold the notes (the format is explained above them),
-  TICK sets the tempo (156 BPM), and the volumes are in playTick()
+  TICK sets the tempo (156 BPM), MUSIC_VOL sets the overall music volume, and
+  the volume of each part is in playTick()
 
 The window.claude?.hot lines only matter on claude.ai, where the first copy is
 hosted. They do nothing elsewhere and are safe to leave in.
@@ -100,6 +107,8 @@ size and the keyboard at desktop size, by recording the game's audio output:
 - Music resumes after pause and unmute, and restarts on a new run
 - A full loop has no clicks, clipping or gaps (desktop size only)
 - Ducking under a crow is safe, and standing into one ends the run
+- The top text stays in one place for scores from 0 to 888888, with the real
+  web fonts loaded (also checked at 360x740)
 
 Not tested yet
 - Long runs, top speed and overall difficulty

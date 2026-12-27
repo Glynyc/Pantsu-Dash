@@ -15,9 +15,12 @@ button{font:inherit;font-weight:800;color:var(--ink);background:var(--paper);bor
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #hud{position:absolute;inset:12px 16px auto;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;font-weight:800;font-size:18px;pointer-events:none}
-#hud b{font:400 26px/1 "Mochiy Pop One",sans-serif;font-variant-numeric:tabular-nums}
+#hud b{font:400 26px/1 "Mochiy Pop One",sans-serif;font-variant-numeric:tabular-nums;display:inline-block;min-width:6ch}
+#hud #pn{min-width:4ch}
 #hud .r{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
 #hud button{min-height:44px;padding:2px 12px;font-size:14px}
+#hud #mute{min-width:100px}
+@media(max-width:560px){#hud>span:not(.r){display:flex;flex-direction:column;font-size:12px;line-height:1.3}#hud b{font-size:22px}}
 #panel{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 32px));background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 7px 0 var(--ink);padding:22px;text-align:center}
 #panel[hidden]{display:none}
 h1{font:400 34px/1.1 "Mochiy Pop One",sans-serif;margin:0 0 8px}
@@ -60,7 +63,7 @@ function audio(){try{ac??=new AudioContext();ac.resume()}catch{}}
 const CHORDS='3425340034251234',TUNE='8-78a-87'+'7-479-b-'+'9-79-75-'+'5-78----'+'8-78a-87'+'7-9b--97'+'a--7a-c-'+'a---..57'
   +'a--a--b-'+'b--9--7-'+'9--9--a-'+'c---a---'+'b-a-8-6-'+'9-7-5-7-'+'8--ac-a-'+'b-9b----';
 const TICK=60/156/4,hz=n=>440*2**((60+12*Math.floor(n/7)+[0,2,4,5,7,9,11][n%7]-69)/12);
-let band=null,tick=0,due=0,playing=false;
+const MUSIC_VOL=.5;let band=null,tick=0,due=0,playing=false;
 function makeBand(){
   const out=ac.createGain(),pulse=w=>{const a=new Float32Array(24);for(let n=1;n<24;n++)a[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*w);return ac.createPeriodicWave(a,new Float32Array(24))};
   const noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate),b=noise.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=i%3?b[i-1]:R(-1,1);
@@ -84,7 +87,7 @@ function playTick(i,at){
   if(s===4||s===12)hiss(at,.12,.05)}
 // Called every frame: plays only during a run, and queues notes a little ahead so slow frames don't cause gaps.
 function music(){if(!ac)return;const on=state==='run'&&!muted,now=ac.currentTime;
-  if(on!==playing){band??=makeBand();playing=on;band.out.gain.setTargetAtTime(on?1:0,now,.02)}
+  if(on!==playing){band??=makeBand();playing=on;band.out.gain.setTargetAtTime(on?MUSIC_VOL:0,now,.02)}
   if(!on)return;if(due<now)due=now+.03;
   while(due<now+.2){playTick(tick,due);tick=(tick+1)%256;due+=TICK}}
 

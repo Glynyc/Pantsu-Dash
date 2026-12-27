@@ -55,12 +55,46 @@ function beep(f,to,len,type='square',vol=.05){if(muted||!ac)return;
   a.gain.setValueAtTime(vol,n);a.gain.exponentialRampToValueAtTime(.0001,n+len);o.connect(a).connect(ac.destination);o.start();o.stop(n+len)}
 function audio(){try{ac??=new AudioContext();ac.resume()}catch{}}
 
-function start(){audio();state='run';dist=pairs=pts=0;speed=330;obs=[];loot=[];bits=[];nextIn=1.1;me.y=me.v=0;held=ducking=false;$('panel').hidden=true;$('pause').textContent='Pause';document.activeElement?.blur()}
+// Music: an original 16-bar loop. Notes are C major scale steps, so chords and tune always fit.
+// CHORDS has one root per bar (0=C). TUNE has 8 half-beats per bar: base-36 steps up from G4, - holds, . rests.
+const CHORDS='3425340034251234',TUNE='8-78a-87'+'7-479-b-'+'9-79-75-'+'5-78----'+'8-78a-87'+'7-9b--97'+'a--7a-c-'+'a---..57'
+  +'a--a--b-'+'b--9--7-'+'9--9--a-'+'c---a---'+'b-a-8-6-'+'9-7-5-7-'+'8--ac-a-'+'b-9b----';
+const TICK=60/156/4,hz=n=>440*2**((60+12*Math.floor(n/7)+[0,2,4,5,7,9,11][n%7]-69)/12);
+let band=null,tick=0,due=0,playing=false;
+function makeBand(){
+  const out=ac.createGain(),pulse=w=>{const a=new Float32Array(24);for(let n=1;n<24;n++)a[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*w);return ac.createPeriodicWave(a,new Float32Array(24))};
+  const noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate),b=noise.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=i%3?b[i-1]:R(-1,1);
+  out.gain.value=0;out.connect(ac.destination);return{out,noise,lead:pulse(.25),thin:pulse(.125)}}
+// Gains start at 0, not the default 1: otherwise a note can open with a one-sample click.
+function note(wave,f,at,len,vol,to){const o=ac.createOscillator(),a=ac.createGain();
+  if(typeof wave==='string')o.type=wave;else o.setPeriodicWave(wave);
+  o.frequency.setValueAtTime(f,at);if(to)o.frequency.exponentialRampToValueAtTime(to,at+len);
+  a.gain.value=0;a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(vol,at+.005);a.gain.linearRampToValueAtTime(vol*.55,at+len*.8);a.gain.linearRampToValueAtTime(0,at+len);
+  o.connect(a).connect(band.out);o.start(at);o.stop(at+len)}
+function hiss(at,len,vol){const o=ac.createBufferSource(),a=ac.createGain();o.buffer=band.noise;
+  a.gain.value=0;a.gain.setValueAtTime(vol,at);a.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(a).connect(band.out);o.start(at);o.stop(at+len)}
+function playTick(i,at){
+  const root=+CHORDS[i>>4],s=i%16,h=i>>1;
+  note(band.thin,hz(root+[0,2,4,7][i%4]),at,TICK*.9,.022);
+  if(i%2===0){
+    const c=TUNE[h];if(c!=='-'&&c!=='.'){let n=1;while(TUNE[h+n]==='-')n++;note(band.lead,hz(parseInt(c,36)+4),at,n*TICK*2*.94,.06)}
+    note('triangle',hz(root+([2,5,7].includes(s/2)?7:0))/4,at,TICK*1.8,.11);
+    if(s%4===2)hiss(at,.03,.022)}
+  if(s===0||s===8||s===10)note('triangle',160,at,.1,.16,45);
+  if(s===4||s===12)hiss(at,.12,.05)}
+// Called every frame: plays only during a run, and queues notes a little ahead so slow frames don't cause gaps.
+function music(){if(!ac)return;const on=state==='run'&&!muted,now=ac.currentTime;
+  if(on!==playing){band??=makeBand();playing=on;band.out.gain.setTargetAtTime(on?1:0,now,.02)}
+  if(!on)return;if(due<now)due=now+.03;
+  while(due<now+.2){playTick(tick,due);tick=(tick+1)%256;due+=TICK}}
+
+function start(){audio();tick=0;state='run';dist=pairs=pts=0;speed=330;obs=[];loot=[];bits=[];nextIn=1.1;me.y=me.v=0;held=ducking=false;$('panel').hidden=true;$('pause').textContent='Pause';document.activeElement?.blur()}
 function show(a,b,c){$('ti').textContent=a;$('tx').textContent=b;$('go').textContent=c;$('panel').hidden=false}
 function pause(){if(state==='run'){state='pause';held=ducking=false;show('Paused','The laundry is waiting.','Resume');$('pause').textContent='Resume'}
-  else if(state==='pause'){state='run';$('panel').hidden=true;$('pause').textContent='Pause'}}
+  else if(state==='pause'){audio();state='run';$('panel').hidden=true;$('pause').textContent='Pause'}}
 function press(){if(state==='run'){held=true;if(me.y===0){me.v=640;beep(330,620,.14)}}
   else if(state==='pause')pause();else if(performance.now()-deadAt>450)start()}
+function duck(){if(!ducking&&state==='run')beep(520,150,.13,'square',.045);ducking=true}
 function die(){state='over';deadAt=performance.now();shake=calm?0:.35;beep(300,60,.45,'sawtooth',.07);
   const isBest=pts>best;if(isBest){best=pts;try{localStorage.setItem('pantsu-best',best)}catch{}}
   const rank=pairs<5?'The neighbors suspect nothing.':pairs<15?'The neighbors have questions.':pairs<35?'The neighborhood watch knows your name.':'You are now a local legend. Not the good kind.';
@@ -157,16 +191,16 @@ function draw(){
   g.restore();
   $('sc').textContent=pts;$('pn').textContent=pairs;$('be').textContent=best}
 
-let last=0;function loop(n){let d=Math.min(.05,(n-last)/1000||0);last=n;if(state!=='pause'){while(d>0){step(Math.min(d,.017));d-=.017}draw()}requestAnimationFrame(loop)}
+let last=0;function loop(n){let d=Math.min(.05,(n-last)/1000||0);last=n;if(state!=='pause'){while(d>0){step(Math.min(d,.017));d-=.017}draw()}music();requestAnimationFrame(loop)}
 
 addEventListener('keydown',e=>{const k=e.code;
   if(['Space','ArrowUp','KeyW'].includes(k)){if(k==='Space'&&e.target.closest?.('button'))return;e.preventDefault();if(!e.repeat)press()}
-  else if(['ArrowDown','KeyS'].includes(k)){e.preventDefault();ducking=true}
+  else if(['ArrowDown','KeyS'].includes(k)){e.preventDefault();duck()}
   else if(k==='KeyP'||k==='Escape')pause()});
 addEventListener('keyup',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code))held=false;if(['ArrowDown','KeyS'].includes(e.code))ducking=false});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();press()});
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();audio();press()});
-$('duck').addEventListener('pointerdown',e=>{e.preventDefault();e.target.setPointerCapture(e.pointerId);ducking=true});
+$('duck').addEventListener('pointerdown',e=>{e.preventDefault();e.target.setPointerCapture(e.pointerId);duck()});
 for(const x of['pointerup','pointercancel']){$('duck').addEventListener(x,()=>ducking=false);cv.addEventListener(x,()=>held=false);$('jump').addEventListener(x,()=>held=false)}
 $('stage').addEventListener('contextmenu',e=>e.preventDefault());
 $('go').onclick=()=>state==='pause'?pause():start();

@@ -1,5 +1,5 @@
 PANTSU DASH - HANDOFF NOTES FOR CLAUDE CODE
-Written 27 December 2026. Read this, then index.html, before changing anything.
+Written 27 December 2026, updated the same day (see RECENT CHANGES). Read this, then index.html, before changing anything.
 
 
 WHAT IT IS
@@ -9,12 +9,30 @@ laundry on his way to work. Instead of coins he collects blue and white striped
 panties (the classic anime "shimapan" gag).
 
 
+RECENT CHANGES
+27 December 2026, asked for by the owner:
+- Ducking has its own sound: a quick falling blip, the opposite of the jump
+  sound. It plays once per duck during a run, not on key repeat.
+- Background music: an original 16-bar, 8-bit, anime-opening-style loop of about
+  25 seconds. It plays only during a run, stops on pause and game over, picks up
+  where it left off after a pause, and starts from the top on a new run.
+- The Sound on/off button controls the music as well as the effects.
+- Resuming from pause also wakes the audio, in case the phone suspended it.
+
+Later the same day, after the owner played it:
+- The score text at the top no longer jumps around as the numbers grow. Each
+  number now has a fixed-width slot (6 digits for Score and Best, 4 for Pairs),
+  and on screens under 560px wide the labels sit above the numbers.
+- The music is half as loud, so the sound effects stand out (MUSIC_VOL).
+
+
 WHAT THE OWNER ASKED FOR
 - A Google-dinosaur-like game
 - The player is an anime guy
 - Coins are replaced by blue and white striped panties
 - Just the garment, never worn by or attached to anyone
 - The tone is a silly joke
+- A sound for ducking, and a little 8-bit anime-inspired music (done)
 - Next: keep making additions to it in a Claude Code cloud session
 
 Everything else (setting, obstacles, gold pairs, scoring, rank jokes, controls)
@@ -37,7 +55,7 @@ Controls
 - Jump: tap the canvas, Jump button, Space, Up or W. Hold for a higher jump.
 - Duck: hold the Duck button, Down or S. In the air, this drops him faster.
 - Pause: Pause button, P or Escape. Also pauses when the window loses focus.
-- Sound on/off button.
+- Sound on/off button (music and effects).
 
 Rules
 - Score = distance + 10 per pair.
@@ -56,7 +74,10 @@ HOW THE CODE IS LAID OUT
 - spawn()     adds an obstacle, and usually some laundry
 - draw()      paints the background layers, items, hero and particles
 - hero(), pair(), thing()   draw the player, laundry and obstacles
-- start(), pause(), press(), die()   change the game state
+- beep()      plays one sound effect
+- music()     runs every frame and queues the song about 0.2 seconds ahead;
+              playTick() plays one step (a 16th note) of it
+- start(), pause(), press(), duck(), die()   change the game state
 - state is one of: menu, run, pause, over
 
 Object heights (y) are measured upward from the ground. Canvas y goes down.
@@ -67,6 +88,9 @@ Main tuning values
 - Jump velocity: 640
 - Gravity: 1450 while holding jump on the way up, 2500 otherwise, 4200 if ducking
 - Time between obstacles: 1.05 to 1.75 seconds
+- Music: CHORDS and TUNE hold the notes (the format is explained above them),
+  TICK sets the tempo (156 BPM), MUSIC_VOL sets the overall music volume, and
+  the volume of each part is in playTick()
 
 The window.claude?.hot lines only matter on claude.ai, where the first copy is
 hosted. They do nothing elsewhere and are safe to leave in.
@@ -76,11 +100,23 @@ TESTING SO FAR
 Checked in headless Chromium at 400x780 and 900x560: it loads with no script
 errors, and starting, jumping, collecting, crashing and the game-over screen work.
 
+Also checked at both sizes on 27 December 2026, using simulated touch at phone
+size and the keyboard at desktop size, by recording the game's audio output:
+- One duck sound per duck, and none on the menu
+- Music plays during a run, and is silent when paused, muted or after a crash
+- Music resumes after pause and unmute, and restarts on a new run
+- A full loop has no clicks, clipping or gaps (desktop size only)
+- Ducking under a crow is safe, and standing into one ends the run
+- The top text stays in one place for scores from 0 to 888888, with the real
+  web fonts loaded (also checked at 360x740)
+
 Not tested yet
 - Long runs, top speed and overall difficulty
-- Crows and ducking
+- Whether crows and ducking feel fair
 - Touch input on a real phone
-- Sound
+- How the music and duck sound come across to a person, including their volume
+  and whether the loop gets tiring
+- Sound on a real phone, especially iPhone
 - Whether the jump feels right (needs a person to play it)
 
 

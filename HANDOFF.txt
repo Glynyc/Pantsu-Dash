@@ -41,6 +41,18 @@ Later the same day, after the owner played it:
 - The repo is Glynyc/pantsu-dash. The owner is setting up GitHub Pages from
   main, so merges to main update the playable link.
 
+- The owner saw flickering on the wall and houses while playing on a phone.
+  Likely causes, all fixed, but not confirmed by the owner yet:
+  - The canvas was capped at 2x resolution, so sharper phone screens stretched
+    it. The cap is now 3x. If a phone runs slowly, this is the first thing to
+    lower (in size()).
+  - Scenery was drawn at fractions of a screen pixel, so thin lines shimmered.
+    The houses, poles, wall and road now land on whole pixels (snap()).
+  - The gaps between wall blocks showed whatever was behind them. The wall now
+    has a solid backing.
+  - The hill outlines changed shape slightly as they scrolled. They now slide
+    rigidly.
+
 
 WHAT THE OWNER ASKED FOR
 - A Google-dinosaur-like game
@@ -91,7 +103,7 @@ Rules
 
 
 HOW THE CODE IS LAID OUT
-- size()      scales the canvas. The world is at least 540 units wide and 400
+- size()      scales the canvas (up to 3x resolution). The world is at least 540 units wide and 400
               tall, and G is the ground's y position.
 - step(d)     updates movement, speed, spawning, pickups and collisions
 - spawn()     adds an obstacle, and usually some laundry
@@ -157,6 +169,8 @@ Not tested yet
   and whether the loop gets tiring
 - Sound on a real phone, especially iPhone
 - Whether the jump feels right (needs a person to play it)
+- Whether the scenery flicker is gone on the owner's phone, and whether the
+  sharper canvas still runs smoothly there
 - Whether the outfit prices feel fair for how many pairs a run gives
 
 

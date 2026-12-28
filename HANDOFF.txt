@@ -1,5 +1,5 @@
 PANTSU DASH - HANDOFF NOTES FOR CLAUDE CODE
-Written 27 December 2026, updated the same day (see RECENT CHANGES). Read this, then index.html, before changing anything.
+Written 27 December 2026, last updated 28 December 2026 (see RECENT CHANGES). Read this, then index.html, before changing anything.
 
 
 WHAT IT IS
@@ -26,6 +26,18 @@ Later the same day, after the owner played it:
 - The music is half as loud, so the sound effects stand out (MUSIC_VOL).
 
 
+28 December 2026, asked for by the owner:
+- Progress saves automatically. Every rescued pair goes into a "basket" that
+  carries over between runs and visits, along with the best score, bought
+  outfits, the outfit being worn and the sound setting.
+- A shop, opened with the Shop button on the start and game-over screens. It
+  sells five outfits for 25, 60, 120, 200 and 350 pairs. Tapping an outfit buys
+  it if there are enough pairs, or wears it if it is already owned.
+- The game-over screen shows how many pairs are in the basket.
+- The repo is Glynyc/pantsu-dash. The owner is setting up GitHub Pages from
+  main, so merges to main update the playable link.
+
+
 WHAT THE OWNER ASKED FOR
 - A Google-dinosaur-like game
 - The player is an anime guy
@@ -33,10 +45,12 @@ WHAT THE OWNER ASKED FOR
 - Just the garment, never worn by or attached to anyone
 - The tone is a silly joke
 - A sound for ducking, and a little 8-bit anime-inspired music (done)
+- Automatic saving, and a shop to buy skins with collected pairs (done)
 - Next: keep making additions to it in a Claude Code cloud session
 
 Everything else (setting, obstacles, gold pairs, scoring, rank jokes, controls)
-was Claude's choice, so it can change if the owner wants.
+was Claude's choice, as were the outfits, their names and their prices, so it
+can change if the owner wants.
 
 
 CONTENT LIMITS
@@ -56,6 +70,7 @@ Controls
 - Duck: hold the Duck button, Down or S. In the air, this drops him faster.
 - Pause: Pause button, P or Escape. Also pauses when the window loses focus.
 - Sound on/off button (music and effects).
+- Shop: Shop button on the start and game-over screens. Back or Escape closes it.
 
 Rules
 - Score = distance + 10 per pair.
@@ -65,6 +80,10 @@ Rules
 - One hit ends the run. The game-over text has four joke ranks, at under 5,
   under 15, under 35, and 35 or more pairs.
 - Best score is kept in localStorage under "pantsu-best". Keep that key.
+- The rest of the progress is kept under "pantsu-save" as JSON: wallet, owned,
+  skin, muted. Keep that key and those names too, or players lose progress.
+- Pairs are added to the basket and saved the moment they are picked up, so
+  closing the page mid-run loses nothing. Score still counts only the run's pairs.
 
 
 HOW THE CODE IS LAID OUT
@@ -73,10 +92,16 @@ HOW THE CODE IS LAID OUT
 - step(d)     updates movement, speed, spawning, pickups and collisions
 - spawn()     adds an obstacle, and usually some laundry
 - draw()      paints the background layers, items, hero and particles
-- hero(), pair(), thing()   draw the player, laundry and obstacles
+- hero(), pair(), thing()   draw the player (in the worn outfit, or one passed
+              in), laundry and obstacles
 - beep()      plays one sound effect
 - music()     runs every frame and queues the song about 0.2 seconds ahead;
               playTick() plays one step (a 16th note) of it
+- SKINS      the outfits: id, name, cost, colors and an optional accessory
+              ("shades" or "band"). Add an outfit by adding a line here.
+- save(), take()   write the progress, and read it back (ignoring bad data)
+- shop(), paintShop(), pick(), portraits()   open or close the shop, refresh
+              it, buy or wear an outfit, and draw the outfit previews
 - start(), pause(), press(), duck(), die()   change the game state
 - state is one of: menu, run, pause, over
 
@@ -110,6 +135,16 @@ size and the keyboard at desktop size, by recording the game's audio output:
 - The top text stays in one place for scores from 0 to 888888, with the real
   web fonts loaded (also checked at 360x740)
 
+Checked on 28 December 2026 at 400x780 and 360x640 (simulated touch) and
+900x560 (mouse and keyboard):
+- Pairs are saved as they are collected and survive a reload mid-run
+- A save from before this change (best score only) still loads
+- Buying, not being able to afford, wearing and switching outfits
+- Outfit, basket and sound setting survive a reload; a corrupted save is ignored
+- The shop fits on screen without covering the top text or the Duck and Jump
+  buttons, and every outfit draws correctly in a run
+- Space or a tap outside the shop does not start a run while it is open
+
 Not tested yet
 - Long runs, top speed and overall difficulty
 - Whether crows and ducking feel fair
@@ -118,6 +153,7 @@ Not tested yet
   and whether the loop gets tiring
 - Sound on a real phone, especially iPhone
 - Whether the jump feels right (needs a person to play it)
+- Whether the outfit prices feel fair for how many pairs a run gives
 
 
 IDEAS SUGGESTED BY CLAUDE (none chosen yet, so ask the owner which to build)
@@ -125,7 +161,8 @@ IDEAS SUGGESTED BY CLAUDE (none chosen yet, so ask the owner which to build)
   Claude's top pick. It would mean a hit no longer always ends the run.
 - Power-ups, such as a laundry basket that pulls in nearby pairs
 - Day turning to night as the score climbs
-- Unlockable characters or outfits, bought with rescued pairs
+- More outfits or unlockable characters for the shop (outfits were built on
+  28 December 2026)
 
 
 WORKING RULES (suggested by Claude)

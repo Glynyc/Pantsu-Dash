@@ -22,7 +22,17 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #hud #mute{min-width:100px}
 @media(max-width:560px){#hud>span:not(.r){display:flex;flex-direction:column;font-size:12px;line-height:1.3}#hud b{font-size:22px}}
 #panel{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 32px));background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 7px 0 var(--ink);padding:22px;text-align:center}
-#panel[hidden]{display:none}
+[hidden]{display:none!important}
+#panel{max-height:calc(100% - 16px);overflow:auto}
+#panel.wide{width:min(620px,calc(100% - 32px));top:50%}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px 6px;margin:0 0 16px}
+#shop button{display:flex;flex-direction:column;align-items:center;padding:4px 2px 6px;min-height:0;font-size:13px;line-height:1.25;border-radius:12px;box-shadow:0 3px 0 var(--ink)}
+#shop canvas{position:static;width:80px;height:92px}
+#shop small{font-weight:500;font-size:12px}
+#shop button[aria-pressed=true]{background:#d3ecff}
+#shop button.no{opacity:.55}
+@media(max-height:700px){#panel.wide{padding:12px 14px}#panel.wide h1{font-size:26px}#panel.wide p{margin-bottom:8px}#shop{margin-bottom:10px}#shop canvas{width:64px;height:74px}}
 h1{font:400 34px/1.1 "Mochiy Pop One",sans-serif;margin:0 0 8px}
 p{margin:0 0 14px;white-space:pre-line}
 #go{background:var(--hot);color:#fff;min-width:150px}
@@ -36,17 +46,34 @@ p{margin:0 0 14px;white-space:pre-line}
 <section id="panel" aria-live="polite"><h1 id="ti">Pantsu dash</h1>
 <p id="tx">A gust hit the washing line. Rescue the laundry before work.
 Jump: tap, Space or up. Hold for a higher jump.
-Duck: Duck button or down.</p><button id="go">Run</button></section>
+Duck: Duck button or down.</p><div id="shop" hidden></div>
+<div class="row"><button id="go">Run</button><button id="shopBtn">Shop</button></div></section>
 <div id="pads"><button id="duck">Duck</button><button id="jump">Jump</button></div>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),INK='#3b1d3f';
+const $=i=>document.getElementById(i),cv=$('c'),INK='#3b1d3f';let g=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,R=(a,b)=>a+Math.random()*(b-a);
 let W=800,H=400,G=300,S=1,state='menu',t=0,dist=0,pairs=0,pts=0,speed=330,best=0,muted=false,ac=null;
 let obs=[],loot=[],bits=[],nextIn=1,shake=0,held=false,ducking=false,deadAt=0;
 const me={x:90,y:0,v:0,run:0};
-try{best=+localStorage.getItem('pantsu-best')||0}catch{}
+
+// Outfits for the shop. cost is in rescued pairs; extra adds an accessory drawn in hero().
+const SKINS=[
+  {id:'suit',name:'Office',cost:0,hair:'#5a3fa0',hi:'#8a6bd1',suit:'#34466e',dark:'#26345a',tie:'#e8415f',shoe:'#7a3b2e'},
+  {id:'gym',name:'Tracksuit',cost:25,hair:'#6b3d26',hi:'#a0663f',suit:'#d8433f',dark:'#a82f35',tie:'#fff',shoe:'#f4f4f4'},
+  {id:'night',name:'Night shift',cost:60,hair:'#1f7a6b',hi:'#4fc2a8',suit:'#4a4152',dark:'#342c3b',tie:'#ffd23f',shoe:'#1c1820',extra:'shades'},
+  {id:'hanami',name:'Hanami',cost:120,hair:'#e56b9a',hi:'#ffa9c6',suit:'#f4ead8',dark:'#d6c6ad',tie:'#5fb37a',shoe:'#8a5a3c'},
+  {id:'chef',name:'Ramen chef',cost:200,hair:'#3a3a48',hi:'#66667c',suit:'#fbfbf5',dark:'#d9d9d0',tie:'#2473b8',shoe:'#444',extra:'band'},
+  {id:'gold',name:'Legend',cost:350,hair:'#e9e9f7',hi:'#fff',suit:'#ffc21a',dark:'#d99a00',tie:'#3f9be0',shoe:'#fff',extra:'shades'}];
+// Progress: wallet is every pair ever rescued minus what was spent. Saved automatically on every change.
+let wallet=0,owned=['suit'],skin='suit',shopOpen=false,back=[];
+const look=()=>SKINS.find(s=>s.id===skin);
+function save(){try{localStorage.setItem('pantsu-best',best);localStorage.setItem('pantsu-save',JSON.stringify({wallet,owned,skin,muted}))}catch{}}
+function take(d){if(!d||typeof d!=='object')return;best=Math.max(best,+d.best||0);wallet=Math.max(wallet,Math.floor(+d.wallet)||0);
+  for(const i of Array.isArray(d.owned)?d.owned:[])if(SKINS.some(s=>s.id===i)&&!owned.includes(i))owned.push(i);
+  if(owned.includes(d.skin))skin=d.skin;if(d.muted)muted=true}
+try{best=+localStorage.getItem('pantsu-best')||0;take(JSON.parse(localStorage.getItem('pantsu-save')))}catch{}
 
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
   S=Math.min(r.height/400,r.width/540)||1;W=r.width/S;H=r.height/S;G=H-Math.max(96,105/S,H*.2);
@@ -91,17 +118,32 @@ function music(){if(!ac)return;const on=state==='run'&&!muted,now=ac.currentTime
   if(!on)return;if(due<now)due=now+.03;
   while(due<now+.2){playTick(tick,due);tick=(tick+1)%256;due+=TICK}}
 
-function start(){audio();tick=0;state='run';dist=pairs=pts=0;speed=330;obs=[];loot=[];bits=[];nextIn=1.1;me.y=me.v=0;held=ducking=false;$('panel').hidden=true;$('pause').textContent='Pause';document.activeElement?.blur()}
-function show(a,b,c){$('ti').textContent=a;$('tx').textContent=b;$('go').textContent=c;$('panel').hidden=false}
+function start(){audio();tick=0;state='run';dist=pairs=pts=0;speed=330;obs=[];loot=[];bits=[];nextIn=1.1;me.y=me.v=0;held=ducking=shopOpen=false;$('panel').hidden=true;$('pause').textContent='Pause';document.activeElement?.blur()}
+function show(a,b,c){back=[a,b,c];shopOpen=false;$('ti').textContent=a;$('tx').textContent=b;$('go').textContent=c;$('panel').hidden=false;
+  $('panel').className='';$('shop').hidden=true;$('shopBtn').textContent='Shop';$('shopBtn').hidden=state==='pause'}
+function shop(){audio();if(shopOpen)return show(...back);shopOpen=true;$('ti').textContent='Shop';$('panel').className='wide';$('shop').hidden=false;$('shopBtn').textContent='Back';paintShop()}
+function paintShop(){$('tx').textContent=`Your basket: ${wallet} ${wallet===1?'pair':'pairs'}.\nTap an outfit to buy it or wear it.`;
+  for(const s of SKINS){const has=owned.includes(s.id),on=s.id===skin;s.el.lastChild.textContent=on?'Wearing':has?'Wear':s.cost+' pairs';
+    s.el.setAttribute('aria-pressed',on);s.el.classList.toggle('no',!has&&wallet<s.cost)}portraits()}
+function pick(s){audio();if(owned.includes(s.id)){skin=s.id;beep(500,700,.08)}
+  else if(wallet>=s.cost){wallet-=s.cost;owned.push(s.id);skin=s.id;beep(660,1320,.25,'triangle',.09)}
+  else return beep(220,160,.15);
+  save();paintShop();draw()}
+// Draws the hero in each outfit on the shop's small canvases by pointing the drawing code at them for a moment.
+function portraits(){const og=g,oG=G,ox=me.x,oy=me.y;G=110;me.x=54;me.y=0;
+  for(const s of SKINS){g=s.el.firstChild.getContext('2d');g.setTransform(1.6,0,0,1.6,0,0);g.clearRect(0,0,100,115);hero(s,true)}
+  g=og;G=oG;me.x=ox;me.y=oy}
+for(const s of SKINS){s.el=document.createElement('button');s.el.innerHTML='<canvas width="160" height="184"></canvas><span></span><small></small>';
+  s.el.children[1].textContent=s.name;s.el.onclick=()=>pick(s);$('shop').append(s.el)}
 function pause(){if(state==='run'){state='pause';held=ducking=false;show('Paused','The laundry is waiting.','Resume');$('pause').textContent='Resume'}
   else if(state==='pause'){audio();state='run';$('panel').hidden=true;$('pause').textContent='Pause'}}
 function press(){if(state==='run'){held=true;if(me.y===0){me.v=640;beep(330,620,.14)}}
-  else if(state==='pause')pause();else if(performance.now()-deadAt>450)start()}
+  else if(state==='pause')pause();else if(!shopOpen&&performance.now()-deadAt>450)start()}
 function duck(){if(!ducking&&state==='run')beep(520,150,.13,'square',.045);ducking=true}
 function die(){state='over';deadAt=performance.now();shake=calm?0:.35;beep(300,60,.45,'sawtooth',.07);
-  const isBest=pts>best;if(isBest){best=pts;try{localStorage.setItem('pantsu-best',best)}catch{}}
+  const isBest=pts>best;if(isBest)best=pts;save();
   const rank=pairs<5?'The neighbors suspect nothing.':pairs<15?'The neighbors have questions.':pairs<35?'The neighborhood watch knows your name.':'You are now a local legend. Not the good kind.';
-  show(isBest?'New best: '+pts:'Bonk! '+pts+' points',`${pairs} ${pairs===1?'pair':'pairs'} rescued.\n${rank}`,'Run again')}
+  show(isBest?'New best: '+pts:'Bonk! '+pts+' points',`${pairs} ${pairs===1?'pair':'pairs'} rescued.\n${rank}\nYour basket: ${wallet} to spend in the shop.`,'Run again')}
 
 function spawn(){
   const k=Math.random(),x=W+60;let o;
@@ -124,7 +166,7 @@ function step(d){
   for(const o of obs)o.x-=(speed+(o.k==='crow'?45:0))*d;for(const l of loot)l.x-=speed*d;
   const low=ducking&&me.y===0,top=me.y+(low?50:86),L=me.x-13,Rt=me.x+15;
   for(const l of loot)if(!l.got&&l.x+22>L&&l.x-22<Rt&&l.y+18>me.y&&l.y-18<top){
-    l.got=1;pairs+=l.gold?5:1;beep(l.gold?660:880,l.gold?1760:1320,l.gold?.3:.1,'triangle',.09);
+    l.got=1;pairs+=l.gold?5:1;wallet+=l.gold?5:1;save();beep(l.gold?660:880,l.gold?1760:1320,l.gold?.3:.1,'triangle',.09);
     if(!calm)for(let i=0;i<7;i++)bits.push({x:l.x,y:l.y,vx:R(-120,120),vy:R(40,220),l:R(.3,.6),c:i%2?'#fff':l.gold?'#ffd23f':'#3f9be0'})}
   loot=loot.filter(l=>!l.got&&l.x>-40);obs=obs.filter(o=>o.x>-120);
   pts=Math.floor(dist)+pairs*10;
@@ -144,26 +186,28 @@ function pair(x,y,gold,s=1){
   path();g.strokeStyle=INK;g.lineWidth=2.5;g.lineJoin='round';g.stroke();
   const b=gold?'#e8415f':'#2473b8';P(b,[0,-10],[-6,-14],[-6,-6]);P(b,[0,-10],[6,-14],[6,-6]);g.restore()}
 
-function hero(){
-  const low=ducking&&me.y===0&&state==='run',air=me.y>0,a=me.run;
+function hero(o=look(),still){
+  const low=ducking&&me.y===0&&state==='run'&&!still,air=me.y>0,a=me.run,dead=state==='over'&&!still;
   g.fillStyle='#3b1d3f33';g.beginPath();g.ellipse(me.x,G+5,Math.max(10,26-me.y*.08),5,0,0,7);g.fill();
   g.save();g.translate(me.x,G-me.y);
-  const hip=low?-20:-34,sh=low?-32:-58,lean=low?14:5,sk='#ffd9bd',suit='#34466e';
+  const hip=low?-20:-34,sh=low?-32:-58,lean=low?14:5,sk='#ffd9bd',suit=o.suit;
   const leg=(q,c)=>{const s=air?(q?.9:-.7):Math.sin(a+q*Math.PI),l=air?(q?-12:-6):-Math.max(0,Math.cos(a+q*Math.PI))*13;
-    const fx=s*19,fy=-4+l;limb(c,8,[-2,hip],[fx*.35+6,(hip+fy)/2],[fx,fy]);box('#7a3b2e',fx-5,fy-3,16,8,3,2)};
+    const fx=s*19,fy=-4+l;limb(c,8,[-2,hip],[fx*.35+6,(hip+fy)/2],[fx,fy]);box(o.shoe,fx-5,fy-3,16,8,3,2)};
   const arm=(q,c)=>{const s=air?(q?-1:1):Math.sin(a+q*Math.PI);limb(c,7,[lean-1,sh+5],[lean-8*s-5,sh+16],[lean-14*s+3,sh+18-Math.abs(s)*5]);dot(sk,lean-14*s+5,sh+17-Math.abs(s)*5,4,2)};
-  arm(0,'#26345a');leg(0,'#26345a');leg(1,suit);
+  arm(0,o.dark);leg(0,o.dark);leg(1,suit);
   g.fillStyle=suit;g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.moveTo(-11,hip+3);g.lineTo(lean-11,sh);g.lineTo(lean+9,sh);g.lineTo(9,hip+3);g.closePath();g.fill();g.stroke();
   P('#fff',[lean+1,sh+1],[lean+10,sh+1],[lean+6,sh+15]);
-  const f=Math.sin(t*14)*4;g.strokeStyle='#e8415f';g.lineWidth=5;g.beginPath();g.moveTo(lean+5,sh+3);g.quadraticCurveTo(lean-14,sh+f,lean-30,sh+4-f);g.stroke();
+  const f=Math.sin(t*14)*4;g.lineCap='round';g.strokeStyle=INK;g.lineWidth=7.5;g.beginPath();g.moveTo(lean+5,sh+3);g.quadraticCurveTo(lean-14,sh+f,lean-30,sh+4-f);g.stroke();g.strokeStyle=o.tie;g.lineWidth=5;g.beginPath();g.moveTo(lean+5,sh+3);g.quadraticCurveTo(lean-14,sh+f,lean-30,sh+4-f);g.stroke();
   arm(1,suit);
   g.translate(lean+5,sh-15);
   P(INK,[-14,8],[-27,9],[-19,1],[-31,-5],[-19,-9],[-25,-21],[-11,-18],[-7,-31],[2,-20],[13,-28],[12,-16],[22,-14],[16,-4],[14,6]);
   dot(sk,1,0,14.5,2.5);
-  P('#5a3fa0',[-12,7],[-23,7],[-16,0],[-26,-5],[-16,-9],[-21,-18],[-9,-15],[-6,-26],[2,-17],[11,-23],[10,-14],[18,-12],[13,-3],[9,-8],[6,-1],[1,-8],[-4,0],[-7,-5]);
-  P('#8a6bd1',[-9,-13],[-5,-21],[1,-14],[8,-18],[7,-12],[-2,-11]);
-  if(state==='over'){g.strokeStyle=INK;g.lineWidth=2;for(const x of[3,11]){g.beginPath();g.moveTo(x-2,0);g.lineTo(x+2,5);g.moveTo(x+2,0);g.lineTo(x-2,5);g.stroke()}}
+  P(o.hair,[-12,7],[-23,7],[-16,0],[-26,-5],[-16,-9],[-21,-18],[-9,-15],[-6,-26],[2,-17],[11,-23],[10,-14],[18,-12],[13,-3],[9,-8],[6,-1],[1,-8],[-4,0],[-7,-5]);
+  P(o.hi,[-9,-13],[-5,-21],[1,-14],[8,-18],[7,-12],[-2,-11]);
+  if(dead){g.strokeStyle=INK;g.lineWidth=2;for(const x of[3,11]){g.beginPath();g.moveTo(x-2,0);g.lineTo(x+2,5);g.moveTo(x+2,0);g.lineTo(x-2,5);g.stroke()}}
   else for(const x of[3,11]){g.fillStyle=INK;g.beginPath();g.ellipse(x,2.5,2.3,4,0,0,7);g.fill();dot('#fff',x+.7,1,1)}
+  if(o.extra==='shades'&&!dead){box(INK,-2,-1.5,17,7.5,3);g.fillStyle=INK;g.fillRect(-13,0,12,2)}
+  if(o.extra==='band'){const w=Math.sin(t*12)*3;limb('#fff',3,[-12,-8],[-25,-10+w]);limb('#fff',3,[-12,-8],[-23,-2-w]);limb('#fff',3,[-12,-8],[14,-10])}
   dot('#ff9c94',0,8,2);
   box('#f3c27a',9,6,12,9,2,2);box('#fff0cf',12,8.5,6,4,1);
   g.restore()}
@@ -194,12 +238,12 @@ function draw(){
   g.restore();
   $('sc').textContent=pts;$('pn').textContent=pairs;$('be').textContent=best}
 
-let last=0;function loop(n){let d=Math.min(.05,(n-last)/1000||0);last=n;if(state!=='pause'){while(d>0){step(Math.min(d,.017));d-=.017}draw()}music();requestAnimationFrame(loop)}
+let last=0;function loop(n){let d=Math.min(.05,(n-last)/1000||0);last=n;if(state!=='pause'){while(d>0){step(Math.min(d,.017));d-=.017}draw();if(shopOpen&&!calm)portraits()}music();requestAnimationFrame(loop)}
 
 addEventListener('keydown',e=>{const k=e.code;
   if(['Space','ArrowUp','KeyW'].includes(k)){if(k==='Space'&&e.target.closest?.('button'))return;e.preventDefault();if(!e.repeat)press()}
   else if(['ArrowDown','KeyS'].includes(k)){e.preventDefault();duck()}
-  else if(k==='KeyP'||k==='Escape')pause()});
+  else if(k==='KeyP'||k==='Escape')shopOpen?shop():pause()});
 addEventListener('keyup',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code))held=false;if(['ArrowDown','KeyS'].includes(e.code))ducking=false});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();press()});
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();audio();press()});
@@ -207,12 +251,13 @@ $('duck').addEventListener('pointerdown',e=>{e.preventDefault();e.target.setPoin
 for(const x of['pointerup','pointercancel']){$('duck').addEventListener(x,()=>ducking=false);cv.addEventListener(x,()=>held=false);$('jump').addEventListener(x,()=>held=false)}
 $('stage').addEventListener('contextmenu',e=>e.preventDefault());
 $('go').onclick=()=>state==='pause'?pause():start();
+$('shopBtn').onclick=shop;back=[$('ti').textContent,$('tx').textContent,'Run'];
 $('pause').onclick=e=>{pause();e.target.blur()};
-$('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on';e.target.blur()};
+$('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on';e.target.blur();save()};
 addEventListener('blur',()=>{if(state==='run')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run')pause()});
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({best,muted}));
-const boot=d=>{best=Math.max(best,d?.best||0);if(d?.muted){muted=true;$('mute').textContent='Sound off'}new ResizeObserver(size).observe(cv);size();requestAnimationFrame(loop)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({best,muted,wallet,owned,skin}));
+const boot=d=>{take(d);if(muted)$('mute').textContent='Sound off';new ResizeObserver(size).observe(cv);size();requestAnimationFrame(loop)};
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script></body></html>

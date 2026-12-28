@@ -62,6 +62,13 @@ Later the same day, after the owner played it:
   clips. Not confirmed by the owner yet. It cannot be reproduced in headless
   Chromium, so only the owner's phone can tell.
 
+- That did not cure it either. The owner then found it only happens in Firefox
+  on their Samsung Galaxy S23, and Chrome on the same phone is fine. So it is a
+  Firefox for Android drawing bug, most likely in its graphics-chip canvas. In
+  Firefox only, the game now asks for the software canvas (SOFT and pen()) and
+  caps the resolution at 2x to keep that fast. Other browsers are unchanged.
+  Not confirmed by the owner yet, and there is no Firefox in the test setup.
+
 
 WHAT THE OWNER ASKED FOR
 - A Google-dinosaur-like game
@@ -112,7 +119,9 @@ Rules
 
 
 HOW THE CODE IS LAID OUT
-- size()      scales the canvas (up to 3x resolution). The world is at least 540 units wide and 400
+- pen()       gets a canvas's drawing context. Use it instead of getContext,
+              so Firefox gets the software canvas (see RECENT CHANGES).
+- size()      scales the canvas (up to 3x resolution, 2x in Firefox). The world is at least 540 units wide and 400
               tall, and G is the ground's y position.
 - step(d)     updates movement, speed, spawning, pickups and collisions
 - spawn()     adds an obstacle, and usually some laundry

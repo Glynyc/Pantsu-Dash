@@ -31,9 +31,13 @@ Later the same day, after the owner played it:
   carries over between runs and visits, along with the best score, bought
   outfits, the outfit being worn and the sound setting.
 - A shop, opened with the Shop button on the start and game-over screens. It
-  sells five outfits for 25, 60, 120, 200 and 350 pairs. Tapping an outfit buys
+  sells six outfits for 25, 60, 120, 200, 350 and 500 pairs. Tapping an outfit buys
   it if there are enough pairs, or wears it if it is already owned.
 - The game-over screen shows how many pairs are in the basket.
+- The owner asked for the 500-pair outfit, Super Otaku: glowing blonde hair
+  pointing up and a flickering aura, as a parody of the anime power-up look.
+  It is the game's own hero with new hair, not a copy of an existing character,
+  so keep it that way (see CONTENT LIMITS).
 - The repo is Glynyc/pantsu-dash. The owner is setting up GitHub Pages from
   main, so merges to main update the playable link.
 
@@ -98,7 +102,7 @@ HOW THE CODE IS LAID OUT
 - music()     runs every frame and queues the song about 0.2 seconds ahead;
               playTick() plays one step (a 16th note) of it
 - SKINS      the outfits: id, name, cost, colors and an optional accessory
-              ("shades" or "band"). Add an outfit by adding a line here.
+              ("shades", "band" or "super"). Add an outfit by adding a line here.
 - save(), take()   write the progress, and read it back (ignoring bad data)
 - shop(), paintShop(), pick(), portraits()   open or close the shop, refresh
               it, buy or wear an outfit, and draw the outfit previews

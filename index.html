@@ -26,13 +26,14 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #panel{max-height:calc(100% - 16px);overflow:auto}
 #panel.wide{width:min(620px,calc(100% - 32px));top:50%}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-#shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px 6px;margin:0 0 16px}
-#shop button{display:flex;flex-direction:column;align-items:center;padding:4px 2px 6px;min-height:0;font-size:13px;line-height:1.25;border-radius:12px;box-shadow:0 3px 0 var(--ink)}
-#shop canvas{position:static;width:80px;height:92px}
+#shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px 6px;margin:0 0 16px}
+#shop button{display:flex;flex-direction:column;align-items:center;padding:4px 2px 6px;min-height:0;font-size:12px;line-height:1.25;border-radius:12px;box-shadow:0 3px 0 var(--ink)}
+#shop canvas{position:static;width:64px;height:74px}
+@media(max-width:560px){#panel.wide{padding-left:10px;padding-right:10px}}
 #shop small{font-weight:500;font-size:12px}
 #shop button[aria-pressed=true]{background:#d3ecff}
 #shop button.no{opacity:.55}
-@media(max-height:700px){#panel.wide{padding:12px 14px}#panel.wide h1{font-size:26px}#panel.wide p{margin-bottom:8px}#shop{margin-bottom:10px}#shop canvas{width:64px;height:74px}}
+@media(max-height:700px){#panel.wide{padding-top:12px;padding-bottom:12px}#panel.wide h1{font-size:26px}#panel.wide p{margin-bottom:8px}#shop{margin-bottom:10px}#shop canvas{width:56px;height:64px}#panel.wide{top:51%}}
 h1{font:400 34px/1.1 "Mochiy Pop One",sans-serif;margin:0 0 8px}
 p{margin:0 0 14px;white-space:pre-line}
 #go{background:var(--hot);color:#fff;min-width:150px}
@@ -65,7 +66,8 @@ const SKINS=[
   {id:'night',name:'Night shift',cost:60,hair:'#1f7a6b',hi:'#4fc2a8',suit:'#4a4152',dark:'#342c3b',tie:'#ffd23f',shoe:'#1c1820',extra:'shades'},
   {id:'hanami',name:'Hanami',cost:120,hair:'#e56b9a',hi:'#ffa9c6',suit:'#f4ead8',dark:'#d6c6ad',tie:'#5fb37a',shoe:'#8a5a3c'},
   {id:'chef',name:'Ramen chef',cost:200,hair:'#3a3a48',hi:'#66667c',suit:'#fbfbf5',dark:'#d9d9d0',tie:'#2473b8',shoe:'#444',extra:'band'},
-  {id:'gold',name:'Legend',cost:350,hair:'#e9e9f7',hi:'#fff',suit:'#ffc21a',dark:'#d99a00',tie:'#3f9be0',shoe:'#fff',extra:'shades'}];
+  {id:'gold',name:'Legend',cost:350,hair:'#e9e9f7',hi:'#fff',suit:'#ffc21a',dark:'#d99a00',tie:'#3f9be0',shoe:'#fff',extra:'shades'},
+  {id:'super',name:'Super Otaku',cost:500,hair:'#ffd91a',hi:'#fff6a8',suit:'#5f8f4e',dark:'#44693a',tie:'#e8415f',shoe:'#7a3b2e',extra:'super'}];
 // Progress: wallet is every pair ever rescued minus what was spent. Saved automatically on every change.
 let wallet=0,owned=['suit'],skin='suit',shopOpen=false,back=[];
 const look=()=>SKINS.find(s=>s.id===skin);
@@ -130,8 +132,8 @@ function pick(s){audio();if(owned.includes(s.id)){skin=s.id;beep(500,700,.08)}
   else return beep(220,160,.15);
   save();paintShop();draw()}
 // Draws the hero in each outfit on the shop's small canvases by pointing the drawing code at them for a moment.
-function portraits(){const og=g,oG=G,ox=me.x,oy=me.y;G=110;me.x=54;me.y=0;
-  for(const s of SKINS){g=s.el.firstChild.getContext('2d');g.setTransform(1.6,0,0,1.6,0,0);g.clearRect(0,0,100,115);hero(s,true)}
+function portraits(){const og=g,oG=G,ox=me.x,oy=me.y;G=122;me.x=58;me.y=0;
+  for(const s of SKINS){g=s.el.firstChild.getContext('2d');g.setTransform(1.45,0,0,1.45,0,0);g.clearRect(0,0,111,127);hero(s,true)}
   g=og;G=oG;me.x=ox;me.y=oy}
 for(const s of SKINS){s.el=document.createElement('button');s.el.innerHTML='<canvas width="160" height="184"></canvas><span></span><small></small>';
   s.el.children[1].textContent=s.name;s.el.onclick=()=>pick(s);$('shop').append(s.el)}
@@ -194,16 +196,22 @@ function hero(o=look(),still){
   const leg=(q,c)=>{const s=air?(q?.9:-.7):Math.sin(a+q*Math.PI),l=air?(q?-12:-6):-Math.max(0,Math.cos(a+q*Math.PI))*13;
     const fx=s*19,fy=-4+l;limb(c,8,[-2,hip],[fx*.35+6,(hip+fy)/2],[fx,fy]);box(o.shoe,fx-5,fy-3,16,8,3,2)};
   const arm=(q,c)=>{const s=air?(q?-1:1):Math.sin(a+q*Math.PI);limb(c,7,[lean-1,sh+5],[lean-8*s-5,sh+16],[lean-14*s+3,sh+18-Math.abs(s)*5]);dot(sk,lean-14*s+5,sh+17-Math.abs(s)*5,4,2)};
+  const up=o.extra==='super';
+  if(up)for(const[c,z]of[['#ffd23f50',1],['#fff6a880',.72]]){const k=(low?.62:1)*z;
+    P(c,...[[-22,2],[-31,-50],[-21,-78],[-24,-112],[-8,-100],[2,-132],[12,-102],[26,-114],[24,-76],[33,-48],[24,2]].map(([x,y],i)=>[x*z+lean,y*k+(calm||!y?0:Math.sin(t*18+i*2)*4)]))}
   arm(0,o.dark);leg(0,o.dark);leg(1,suit);
   g.fillStyle=suit;g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.moveTo(-11,hip+3);g.lineTo(lean-11,sh);g.lineTo(lean+9,sh);g.lineTo(9,hip+3);g.closePath();g.fill();g.stroke();
   P('#fff',[lean+1,sh+1],[lean+10,sh+1],[lean+6,sh+15]);
   const f=Math.sin(t*14)*4;g.lineCap='round';g.strokeStyle=INK;g.lineWidth=7.5;g.beginPath();g.moveTo(lean+5,sh+3);g.quadraticCurveTo(lean-14,sh+f,lean-30,sh+4-f);g.stroke();g.strokeStyle=o.tie;g.lineWidth=5;g.beginPath();g.moveTo(lean+5,sh+3);g.quadraticCurveTo(lean-14,sh+f,lean-30,sh+4-f);g.stroke();
   arm(1,suit);
   g.translate(lean+5,sh-15);
-  P(INK,[-14,8],[-27,9],[-19,1],[-31,-5],[-19,-9],[-25,-21],[-11,-18],[-7,-31],[2,-20],[13,-28],[12,-16],[22,-14],[16,-4],[14,6]);
+  if(up)P(INK,[-14,8],[-20,-2],[-27,-21],[-16,-16],[-18,-38],[-6,-23],[-1,-46],[6,-23],[16,-39],[15,-18],[26,-28],[19,-5],[14,6]);
+  else P(INK,[-14,8],[-27,9],[-19,1],[-31,-5],[-19,-9],[-25,-21],[-11,-18],[-7,-31],[2,-20],[13,-28],[12,-16],[22,-14],[16,-4],[14,6]);
   dot(sk,1,0,14.5,2.5);
-  P(o.hair,[-12,7],[-23,7],[-16,0],[-26,-5],[-16,-9],[-21,-18],[-9,-15],[-6,-26],[2,-17],[11,-23],[10,-14],[18,-12],[13,-3],[9,-8],[6,-1],[1,-8],[-4,0],[-7,-5]);
-  P(o.hi,[-9,-13],[-5,-21],[1,-14],[8,-18],[7,-12],[-2,-11]);
+  if(up){g.shadowColor='#ffe45c';g.shadowBlur=16;P(o.hair,[-12,7],[-17,-2],[-22,-16],[-13,-12],[-14,-32],[-5,-18],[-1,-40],[5,-19],[12,-33],[13,-15],[21,-22],[16,-6],[13,-3],[9,-8],[6,-1],[1,-8],[-4,0],[-7,-5]);g.shadowBlur=0;
+    P(o.hi,[-9,-13],[-9,-23],[-4,-15],[-1,-31],[3,-15],[9,-24],[8,-12],[-2,-11])}
+  else{P(o.hair,[-12,7],[-23,7],[-16,0],[-26,-5],[-16,-9],[-21,-18],[-9,-15],[-6,-26],[2,-17],[11,-23],[10,-14],[18,-12],[13,-3],[9,-8],[6,-1],[1,-8],[-4,0],[-7,-5]);
+  P(o.hi,[-9,-13],[-5,-21],[1,-14],[8,-18],[7,-12],[-2,-11])}
   if(dead){g.strokeStyle=INK;g.lineWidth=2;for(const x of[3,11]){g.beginPath();g.moveTo(x-2,0);g.lineTo(x+2,5);g.moveTo(x+2,0);g.lineTo(x-2,5);g.stroke()}}
   else for(const x of[3,11]){g.fillStyle=INK;g.beginPath();g.ellipse(x,2.5,2.3,4,0,0,7);g.fill();dot('#fff',x+.7,1,1)}
   if(o.extra==='shades'&&!dead){box(INK,-2,-1.5,17,7.5,3);g.fillStyle=INK;g.fillRect(-13,0,12,2)}

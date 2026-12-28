@@ -69,6 +69,19 @@ Later the same day, after the owner played it:
   caps the resolution at 2x to keep that fast. Other browsers are unchanged.
   Not confirmed by the owner yet, and there is no Firefox in the test setup.
 
+- The owner confirmed the Firefox fix worked: the flashing is gone.
+- A second map, asked for by the owner: a Japanese high-rise office at sunset.
+  The Map button on the start and game-over screens switches between Street
+  and Office, and the choice is saved. Only the look changes. Sizes, speeds and
+  scoring are the same on both maps.
+  - Cones become office chairs, washing machines become coworkers in a deep
+    bow (a man or a woman, picked at random), and crows become flying staplers.
+  - The backdrop has the city skyline through tall windows, ceiling lights,
+    wall panels with a clock, a whiteboard or a framed slogan, and a row of
+    desks with monitors, lucky cats, plants and paper stacks.
+  - The slogan is 報連相 (hou-ren-sou: report, contact, consult), a common
+    Japanese office motto.
+
 
 WHAT THE OWNER ASKED FOR
 - A Google-dinosaur-like game
@@ -78,6 +91,7 @@ WHAT THE OWNER ASKED FOR
 - The tone is a silly joke
 - A sound for ducking, and a little 8-bit anime-inspired music (done)
 - Automatic saving, and a shop to buy skins with collected pairs (done)
+- Other maps, starting with an anime-style Japanese office (done)
 - Next: keep making additions to it in a Claude Code cloud session
 
 Everything else (setting, obstacles, gold pairs, scoring, rank jokes, controls)
@@ -103,6 +117,7 @@ Controls
 - Pause: Pause button, P or Escape. Also pauses when the window loses focus.
 - Sound on/off button (music and effects).
 - Shop: Shop button on the start and game-over screens. Back or Escape closes it.
+- Map: Map button on the start and game-over screens switches the map.
 
 Rules
 - Score = distance + 10 per pair.
@@ -113,7 +128,7 @@ Rules
   under 15, under 35, and 35 or more pairs.
 - Best score is kept in localStorage under "pantsu-best". Keep that key.
 - The rest of the progress is kept under "pantsu-save" as JSON: wallet, owned,
-  skin, muted. Keep that key and those names too, or players lose progress.
+  skin, muted, map. Keep that key and those names too, or players lose progress.
 - Pairs are added to the basket and saved the moment they are picked up, so
   closing the page mid-run loses nothing. Score still counts only the run's pairs.
 
@@ -128,6 +143,10 @@ HOW THE CODE IS LAID OUT
 - draw()      paints the background layers, items, hero and particles
 - pairArt()   paints a pair once; pair() stamps that picture into the scene.
               Avoid clip() on the main canvas (see RECENT CHANGES).
+- street(), office()   paint each map's backdrop; draw() picks one by the map
+              variable. sky() is shared. To add a map, add a backdrop function,
+              obstacle art like officeThing(), and a value for the Map button.
+- officeThing()   draws the office versions of the three obstacles
 - hero(), pair(), thing()   draw the player (in the worn outfit, or one passed
               in), laundry and obstacles
 - beep()      plays one sound effect
@@ -180,6 +199,11 @@ Checked on 28 December 2026 at 400x780 and 360x640 (simulated touch) and
 - The shop fits on screen without covering the top text or the Duck and Jump
   buttons, and every outfit draws correctly in a run
 - Space or a tap outside the shop does not start a run while it is open
+
+Checked on 28 December 2026 at 400x780, 360x640 and 900x560: switching maps,
+the choice surviving a reload, running on the office map, the Map button being
+hidden in the shop and while paused, the start and game-over panels fitting on
+screen, and screenshots of the office backdrop and all its obstacles.
 
 Not tested yet
 - Long runs, top speed and overall difficulty
